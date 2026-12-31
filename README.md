@@ -82,9 +82,21 @@ Things to know about these numbers:
 
 ## Status
 
-Work in progress. Next: tests that run automatically on GitHub, Docker and a small live demo. After that, a real support chatbot.
+Work in progress. Next: a small live demo, then a real support chatbot.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    Q["Test questions<br>with the expected behaviour"] --> R["Runner"]
+    R <-->|"POST /chat"| B["Chatbot<br>being tested"]
+    R --> C{"Can code<br>decide?"}
+    C -->|yes| S["Code checks"]
+    C -->|no| J["LLM judge<br>(a different model)"]
+    L["Hand labels"] -.->|"how often do<br>they agree?"| J
+    S --> P["Report card<br>and Compare page"]
+    J --> P
+```
 
 1. `practice_bot/` is the chatbot, with a small FastAPI API.
 2. `questions/` holds the tests, each with the expected behaviour written before the bot is run.
@@ -115,3 +127,15 @@ python checker/judge.py
 python site/build.py
 pytest
 ```
+
+### With Docker
+
+```bash
+docker compose up
+```
+
+This starts the practice bot and its model. The first start downloads about 8 GB. On a Mac, Docker can't use the graphics chip, so Ollama without Docker is faster.
+
+### Automatic tests
+
+GitHub runs `pytest` on every change. It also rebuilds the pages from the saved results and fails if they don't match what's published. The tests never call a model, so they take seconds and cost nothing.
