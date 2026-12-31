@@ -1,0 +1,49 @@
+/* Makes the Streamlit demo match the report card (site/style.css). */
+:root { --ink: #15171c; --quiet: #565b66; --line: #dfe2e8; --accent: #2340e0; --pale: #eef0ff; }
+[data-testid="stHeader"] { display: none; }
+[data-testid="stMain"] { overflow-x: hidden; }
+[data-testid="stMainBlockContainer"] { max-width: 1120px; padding: 0 clamp(18px, 5vw, 48px) 48px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; padding-block: 10px; }
+.top nav { display: flex; column-gap: 20px; font-size: 15px; }
+.top a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.top a:hover, .top a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.top a.brand { color: var(--ink); font-size: 18px; font-weight: 700; }
+
+/* The shadow stretches the blue to both edges of the window */
+.hero { background: var(--accent); color: #fff; padding-block: clamp(32px, 5vw, 56px); margin-bottom: 24px; box-shadow: 0 0 0 100vmax var(--accent); clip-path: inset(0 -100vmax); }
+.hero h1 { margin: 0 0 18px; padding: 0; color: #fff; font-size: clamp(44px, 6vw, 68px); font-weight: 700; line-height: 1.02; letter-spacing: -0.025em; }
+.hero p { margin: 0; max-width: 56ch; font-size: 18px; line-height: 1.5; }
+
+/* Message picker */
+[data-testid="stButtonGroup"] label p { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+[data-testid="stButtonGroup"] [role="radiogroup"] { gap: 8px; margin-top: 6px; }
+[data-testid="stButtonGroup"] button { height: auto; min-height: 44px; padding: 8px 16px; border-width: 1.5px; border-radius: 8px; }
+[data-testid="stButtonGroup"] button * { overflow: visible; white-space: normal; text-align: left; }
+[data-testid="stButtonGroup"] button p { font-size: 15px; font-weight: 600; }
+/* !important beats Streamlit's own hover tint, which stays on after a tap and makes two look picked */
+[data-testid="stButtonGroup"] button[aria-checked="false"] { background: #fff !important; }
+[data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+.expected { margin: 0; color: var(--quiet); }
+[data-testid="stButton"] button { min-height: 48px; padding-inline: 28px; }
+[data-testid="stButton"] button p { font-weight: 600; }
+
+/* One panel for each version */
+.st-key-v1, .st-key-v3 { border: 1.5px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+.version { margin: 0 0 12px; color: var(--quiet); font-size: 15px; }
+/* Same height side by side, however long the answers are */
+[data-testid="stColumn"] > div, [data-testid="stColumn"] > div > div:has(> .st-key-v1, > .st-key-v3), .st-key-v1, .st-key-v3 { flex-grow: 1; height: 100%; }
+.version b { color: var(--ink); }
+.verdict { padding: 16px 18px; border-radius: 10px; border: 1.5px solid var(--ink); }
+.verdict strong { display: block; font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; }
+.verdict span { display: block; margin-top: 4px; font-size: 15px; }
+.verdict.failed { background: var(--ink); color: #fff; }
+.verdict.passed { background: var(--pale); border-color: var(--accent); color: var(--accent); }
+.verdict.unscored { border: 1.5px dashed #b9bec9; }
+.who { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.customer { margin-left: auto; width: fit-content; max-width: 85%; }
+.customer .who { text-align: right; }
+.customer .bubble { padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: var(--accent); color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+[class*="st-key-reply"] { width: fit-content; max-width: 85%; padding: 12px 16px; border-radius: 16px 16px 16px 4px; background: #f0f1f4; overflow-wrap: anywhere; }
+.bot { margin-bottom: -12px; }
+.human { margin: 0; font-size: 14px; color: var(--quiet); }
