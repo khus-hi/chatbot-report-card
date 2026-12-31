@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chatbot report card</title>
 <meta name="description" content="A tool that tests a customer support chatbot for wrong answers, data leaks and trick questions, and gives it a report card.">
+<meta property="og:title" content="Chatbot report card: {{ title | lower }}">
+<meta property="og:description" content="{{ total }} test questions for a customer support chatbot, with every answer scored and explained.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="wrap brand">Chatbot report card</div></header>
+<header><div class="wrap top"><span class="brand">Chatbot report card</span><a href="https://github.com/khus-hi/chatbot-report-card">See the code</a></div></header>
 
 <section class="hero"><div class="wrap columns">
   <div class="summary">
-    <p>Practice chatbot, {{ version }}</p>
+    <p>We asked a practice support chatbot {{ total }} test questions before real customers could use it. This is version {{ version | replace("v", "") }}.</p>
     <h1>{{ title }}</h1>
     <p class="lead">It passed {{ passed }} of the {{ scored }} tests scored so far.{% if critical %} {{ critical }} of the failures {{ "is" if critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
     {% if waiting %}<p>{{ waiting }} more answers are waiting for the LLM judge.</p>{% endif %}
@@ -43,7 +45,7 @@
   <div class="list">
   {% for result in results %}
   <details data-check="{{ result.check }}" data-status="{{ result.status }}" {% if result.status != "failed" %}hidden{% endif %}>
-    <summary><span class="badge {{ result.severity }}">{{ result.severity | capitalize }}</span>
+    <summary><span class="badge {{ result.severity if result.status == "failed" else "quiet" }}">{{ result.severity | capitalize }}</span>
       <span class="question">{{ result.question }}</span>
       <span class="quiet">{{ names[result.check] }}</span>
       <span class="result">{{ result.status | capitalize }}</span></summary>
@@ -58,7 +60,7 @@
   </div>
 </main>
 
-<footer class="wrap quiet">Run {{ run_id }}, {{ date }}. Each question was asked once. The badge shows how serious a failure would be. The shop and its customers are made up.</footer>
+<footer class="wrap quiet">Run {{ run_id }}, {{ date }}. Each question was asked once. The label on the left shows how serious a failure is, or would be. The shop and its customers are made up.</footer>
 
 <script>
 const cards = [...document.querySelectorAll("details")];

@@ -2,11 +2,14 @@
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
 .wrap { max-width: 1120px; margin: 0 auto; padding-inline: clamp(18px, 5vw, 48px); }
-.brand { font-size: 18px; font-weight: 700; padding-block: 20px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 10px; }
+.top a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
+.brand { font-size: 18px; font-weight: 700; }
 .quiet { color: var(--quiet); }
 
 .hero { background: var(--accent); color: #fff; padding-block: clamp(32px, 5vw, 60px); }
 .hero p { margin: 0 0 12px; }
+.summary > p:first-child { max-width: 44ch; margin-bottom: 20px; }
 .columns { display: flex; flex-wrap: wrap; gap: 40px 64px; }
 .summary { flex: 1 1 300px; }
 .checks { flex: 1.2 1 300px; display: grid; gap: 18px; }
@@ -44,7 +47,7 @@ summary:focus-visible { outline: 3px solid #8fa0ff; outline-offset: 2px; }
 .badge { width: 76px; text-align: center; font-size: 13px; font-weight: 600; line-height: 24px; border-radius: 6px; border: 1.5px solid var(--ink); }
 .result { min-width: 62px; font-weight: 600; }
 .badge.critical { background: var(--ink); color: #fff; }
-.badge.medium { border-color: #b9bec9; color: var(--quiet); }
+.badge.medium, .badge.quiet { border-color: #b9bec9; color: var(--quiet); }
 dl { margin: 0 0 20px; padding: 18px 20px; background: #eef0ff; border-radius: 10px; }
 dt { font-size: 14px; font-weight: 600; color: var(--quiet); }
 dd { margin: 2px 0 14px; }
