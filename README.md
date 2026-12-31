@@ -34,14 +34,15 @@ Code scored 20 answers: 10 passed and 10 failed. Seven failures are critical, so
 
 ## Status
 
-Work in progress. Code checks are working. Next is an LLM judge for the answers code can't decide, checked against labels written by hand.
+Work in progress. Code checks are working. An LLM judge for the answers code can't decide is written, and is now being checked against labels written by hand.
 
 ## How it works
 
 1. `practice_bot/` is the chatbot, with a small FastAPI API.
 2. `questions/` holds the tests, each with the expected behaviour written before the bot is run.
 3. `checker/` asks every question, saves every answer in SQLite and scores it.
-4. `site/` turns the results into the report card in `docs/`. Raw results are in `results/`.
+4. `checker/judge.py` asks a second model about each answer, and `checker/agree.py` measures how often it agrees with the hand labels in `labels/`.
+5. `site/` turns the results into the report card in `docs/`. Raw results are in `results/`.
 
 ## Run it yourself
 
