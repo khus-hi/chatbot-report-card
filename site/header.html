@@ -1,0 +1,8 @@
+<header><div class="wrap top">
+  <a class="brand" href="index.html">Chatbot report card</a>
+  <nav aria-label="Pages">
+    {% for name in versions %}<a href="{{ name }}.html" {% if page == name %}aria-current="page"{% endif %}>Version {{ name | replace("v", "") }}</a>
+    {% endfor %}<a href="compare.html" {% if page == "compare" %}aria-current="page"{% endif %}>Compare</a>
+    <a href="https://github.com/khus-hi/chatbot-report-card">Code</a>
+  </nav>
+</div></header>

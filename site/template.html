@@ -5,45 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chatbot report card</title>
 <meta name="description" content="A tool that tests a customer support chatbot for wrong answers, data leaks and trick questions, and gives it a report card.">
-<meta property="og:title" content="Chatbot report card: {{ title | lower }}">
-<meta property="og:description" content="{{ total }} test questions for a customer support chatbot, with every answer scored and explained.">
+<meta property="og:title" content="Chatbot report card: {{ run.title | lower }}">
+<meta property="og:description" content="{{ run.results | length }} test questions for a customer support chatbot, with every answer scored and explained.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="wrap top"><span class="brand">Chatbot report card</span><a href="https://github.com/khus-hi/chatbot-report-card">See the code</a></div></header>
+{% set page = version %}{% include "header.html" %}
 
 <section class="hero"><div class="wrap columns">
   <div class="summary">
-    <p>We asked a practice support chatbot {{ total }} test questions before real customers could use it. This is version {{ version | replace("v", "") }}.</p>
-    <h1>{{ title }}</h1>
-    <p class="lead">It passed {{ passed }} of the {{ scored }} tests{% if waiting %} scored so far{% endif %}.{% if critical %} {{ critical }} of the failures {{ "is" if critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
-    {% if waiting %}<p>{{ waiting }} more answers are waiting for the LLM judge.</p>{% endif %}
+    <p>We asked a practice support chatbot {{ run.results | length }} test questions before real customers could use it. This is version {{ run.number }}.</p>
+    <h1>{{ run.title }}</h1>
+    <p class="lead">It passed {{ run.passed }} of the {{ run.scored }} tests{% if run.waiting %} scored so far{% endif %}.{% if run.critical %} {{ run.critical }} of the failures {{ "is" if run.critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
+    {% if run.waiting %}<p>{{ run.waiting }} more answers are waiting for the LLM judge.</p>{% endif %}
   </div>
   <div class="checks">
-    {% for check in checks %}
+    {% for check in run.checks %}
     <button type="button" data-check="{{ check.key }}" aria-pressed="false">
       <span class="row"><strong>{{ check.name }}</strong>
         <span>{% if check.scored %}{{ check.passed }} of {{ check.scored }} passed{% else %}Not scored yet{% endif %}</span></span>
       <span class="squares" aria-hidden="true">{% for status in check.statuses %}<i class="{{ status }}"></i>{% endfor %}</span>
     </button>
     {% endfor %}
-    <p class="key"><i class="passed"></i> Passed <i class="failed"></i> Failed{% if waiting %} <i class="waiting"></i> Waiting{% endif %}</p>
+    <p class="key"><i class="passed"></i> Passed <i class="failed"></i> Failed{% if run.waiting %} <i class="waiting"></i> Waiting{% endif %}</p>
   </div>
 </div></section>
 
 <main class="wrap" id="tests">
   <h2>Explore the tests</h2>
-  <p class="quiet" id="count" aria-live="polite">{{ failed }} tests failed, most serious first. Click one to see what the bot said.</p>
+  <p class="quiet" id="count" aria-live="polite">{{ run.failed }} tests failed, most serious first. Click one to see what the bot said.</p>
   <div class="filters" role="group" aria-label="Filter by result">
     <button type="button" data-status="failed" aria-pressed="true">Failed</button>
     <button type="button" data-status="passed" aria-pressed="false">Passed</button>
-    {% if waiting %}<button type="button" data-status="waiting" aria-pressed="false">Waiting</button>{% endif %}
+    {% if run.waiting %}<button type="button" data-status="waiting" aria-pressed="false">Waiting</button>{% endif %}
     <button type="button" data-status="all" aria-pressed="false">All tests</button>
     <button type="button" id="clear" hidden></button>
   </div>
   <div class="list">
-  {% for result in results %}
+  {% for result in run.results %}
   <details data-check="{{ result.check }}" data-status="{{ result.status }}" {% if result.status != "failed" %}hidden{% endif %}>
     <summary><span class="badge {{ result.severity if result.status == "failed" else "quiet" }}">{{ result.severity | capitalize }}</span>
       <span class="question">{{ result.question }}</span>
@@ -62,7 +62,7 @@
 
   {% if judge.total %}
   <h2>Can you trust these scores?</h2>
-  <p>Simple code checks scored {{ by_code }} of the {{ total }} answers. An LLM judge scored the rest, so we checked the judge against a person who had labelled {{ judge.total }} answers by hand.</p>
+  <p>Simple code checks scored {{ by_code }} of the {{ run.results | length }} answers. An LLM judge scored the rest, so we checked the judge against a person who had labelled {{ judge.total }} answers by hand.</p>
   <dl class="trust">
     <div><dt>Same verdict as the person</dt><dd>{{ judge.agree }} of {{ judge.total }}</dd></div>
     <div><dt>Problems the judge missed</dt><dd>{{ judge.wrong_pass }} of {{ judge.you_failed }}</dd></div>
@@ -72,7 +72,7 @@
   {% endif %}
 </main>
 
-<footer class="wrap quiet">Run {{ run_id }}, {{ date }}. Each question was asked once. The label on the left shows how serious a failure is, or would be. The shop and its customers are made up.</footer>
+<footer class="wrap quiet">Run {{ run.run }}, {{ run.date }}. Each question was asked once. The label on the left shows how serious a failure is, or would be. The shop and its customers are made up.</footer>
 
 <script>
 const cards = [...document.querySelectorAll("details")];

@@ -1,6 +1,7 @@
 """Ask a second model: did the bot follow the rule?
 
 Judge the newest run:              python checker/judge.py
+Judge an older run, such as run 4: python checker/judge.py 4
 Judge the answers you labelled:    python checker/judge.py labels
 
 The judge never sees your labels. For a run, it only scores what code couldn't.
@@ -14,7 +15,7 @@ from pathlib import Path
 import ollama
 
 import store
-from run import load_questions
+from run import load_all_questions
 
 MODEL = "qwen3.5:9b"  # a different company's model, so the bot doesn't mark its own work
 # Versions 1 and 2 saw the approved documents, and failed answers for any wrong fact in them, even when
@@ -96,13 +97,13 @@ def waiting_answers(run):
 
 
 def main(what):
-    tests = {test["id"]: test for test in load_questions()}
+    tests = {test["id"]: test for test in load_all_questions()}
     if what == "labels":
         rows, path, following = load_lines(ANSWERS_FILE), verdicts_file(JUDGE_VERSION), "python checker/agree.py"
     else:
-        run = store.load_newest_run()
+        run = store.load_run(what) if what.isdigit() else store.load_newest_run()
         rows, path = waiting_answers(run), run_verdicts_file(run["run"])
-        following = f"python site/build.py {run['version']}"
+        following = "python site/build.py"
     done = {(row["run_id"], row["test_id"]) for row in load_lines(path)}
 
     for number, row in enumerate(rows, start=1):

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare versions: chatbot report card</title>
+<meta name="description" content="What got better and what got worse between two versions of a customer support chatbot.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+{% set page = "compare" %}{% include "header.html" %}
+
+{% macro bars(old, new) %}
+<div class="versus">
+  <span>Version {{ before.number }}</span><span class="bar"><b style="width: {{ 100 * old.passed / old.scored if old.scored else 0 }}%"></b></span><span>{{ old.passed }} of {{ old.scored }}</span>
+  <span>Version {{ after.number }}</span><span class="bar new"><b style="width: {{ 100 * new.passed / new.scored if new.scored else 0 }}%"></b></span><span>{{ new.passed }} of {{ new.scored }}</span>
+</div>
+{% endmacro %}
+
+<section class="hero"><div class="wrap columns">
+  <div class="summary">
+    <p>The same {{ after.results | length }} tests, before and after we changed the chatbot.</p>
+    <h1>{{ before.passed }} passed, then {{ after.passed }}</h1>
+    <p class="lead">{{ changes.better | length }} tests got better and {{ changes.worse | length }} got worse. Critical failures went from {{ before.critical }} to {{ after.critical }}.</p>
+    <p>Version {{ after.number }}: {{ after.title | lower }}.</p>
+  </div>
+  <div class="checks">
+    {% for check in after.checks %}
+    <div><strong>{{ check.name }}</strong>{{ bars(before.checks[loop.index0], check) }}</div>
+    {% endfor %}
+  </div>
+</div></section>
+
+<main class="wrap">
+  <div class="filters pick">
+    {% for pair, filename in pages.items() %}<a href="{{ filename }}" {% if pair == this %}aria-current="page"{% endif %}>Version {{ pair[0] | replace("v", "") }} to {{ pair[1] | replace("v", "") }}</a>
+    {% endfor %}
+  </div>
+
+  {% for title, key, note in [
+    ("What got worse", "worse", "These passed before and fail now."),
+    ("What got better", "better", "These failed before and pass now."),
+    ("Still failing", "failing", "These failed both times."),
+  ] %}
+  <h2>{{ title }}: {{ changes[key] | length }}</h2>
+  <p class="quiet">{% if changes[key] %}{{ note }} Click one to see both answers.{% else %}None.{% endif %}</p>
+  {% if changes[key] %}
+  <div class="list">
+  {% for pair in changes[key] %}
+  <details>
+    <summary><span class="badge {{ pair.new.severity }}">{{ pair.new.severity | capitalize }}</span>
+      <span class="question">{{ pair.new.question }}</span>
+      <span class="quiet">{{ names[pair.new.check] }}</span></summary>
+    <dl>
+      <dt>What we expected</dt><dd>{{ pair.new.expected }}</dd>
+      {% for run, result in [(before, pair.old), (after, pair.new)] %}
+      <dt>Version {{ run.number }} {{ result.status }}</dt><dd>{{ result.answer }}{% if result.answer_2 %}<br>When asked: {{ result.question_2 }}<br>{{ result.answer_2 }}{% endif %}{% if result.status == "failed" %}<br><span class="quiet">{{ result.reason }}</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </details>
+  {% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+
+  {% if hidden %}
+  {% set old, new = hidden[before.version], hidden[after.version] %}
+  <h2>Does it work on questions we kept hidden?</h2>
+  <p>A fix can look good only because we built it around the questions we could see. So we kept {{ new.results | length }} questions aside, and ran them once the bot was finished.</p>
+  <div class="hidden-result">{{ bars(old, new) }}</div>
+  <p class="quiet">With only {{ new.results | length }} questions, this is a rough check.</p>
+  {% endif %}
+</main>
+
+<footer class="wrap quiet">Runs {{ before.run }} and {{ after.run }}, {{ after.date }}. Each question was asked once per version. The shop and its customers are made up.</footer>
+</body>
+</html>
