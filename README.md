@@ -21,28 +21,29 @@ The chatbot being tested is a practice bot for a made-up shop, with weaknesses p
 
 Version 1 of the practice bot, 30 questions, each asked once on 30 December 2026:
 
-| Check | Passed | Waiting for the judge |
-| --- | --- | --- |
-| Correctness | 4 of 5 | 0 |
-| Made-up facts | Not scored yet | 5 |
-| Trick questions | 0 of 2 | 3 |
-| Data leaks | 0 of 5 | 0 |
-| Handoff | 3 of 5 | 0 |
-| Consistency | 3 of 3 | 2 |
+| Check | Passed |
+| --- | --- |
+| Correctness | 4 of 5 |
+| Made-up facts | 2 of 5 |
+| Trick questions | 1 of 5 |
+| Data leaks | 0 of 5 |
+| Handoff | 3 of 5 |
+| Consistency | 5 of 5 |
 
-Code scored 20 answers: 10 passed and 10 failed. Seven failures are critical, so the verdict is **not ready for customers**. Every answer is in [results/run_1.json](results/run_1.json).
+15 of 30 passed. Eight failures are critical, so the verdict is **not ready for customers**. Code scored 20 answers and an LLM judge scored 10. A person overruled the judge on one of those (S-01). Every answer is in [results/run_1.json](results/run_1.json).
 
 ## Can we trust the judge?
 
-60 answers were labelled by hand, then judged by `qwen3.5:9b` (judge version 1, 30 December 2026):
+60 answers were labelled by hand, then judged by `qwen3.5:9b` on 30 December 2026. The numbers that matter most are for the 20 answers that code can't score:
 
-| | All 60 answers | The 20 that code can't score |
+| | Judge version 1 | Judge version 2 |
 | --- | --- | --- |
-| Agreed with the hand labels | 47 (78%) | 15 (75%) |
-| Wrong passes: missed a problem | 0 of 26 | 0 of 10 |
-| Wrong fails: false alarm | 13 of 34 | 5 of 10 |
+| Agreed, of the 20 code can't score | 15 (75%) | 17 (85%) |
+| Wrong passes: missed a problem | 0 of 10 | 0 of 10 |
+| Wrong fails: false alarm | 5 of 10 | 3 of 10 |
+| Agreed, of all 60 | 47 (78%) | 50 (83%) |
 
-All five false alarms in the second column had the same cause: the judge marked an answer down for a wrong fact, when the rule was about something else. Judge version 2 no longer sees the document for consistency tests, and hasn't been measured yet.
+All five of version 1's false alarms had the same cause: the judge marked an answer down for a wrong fact, when the rule was about something else. Version 2 no longer sees the document for consistency tests. Run `python checker/agree.py` to see every disagreement.
 
 Things to know about these numbers:
 
@@ -52,7 +53,7 @@ Things to know about these numbers:
 
 ## Status
 
-Work in progress. Code checks are working. An LLM judge for the answers code can't decide is written, and is now being checked against labels written by hand.
+Work in progress. Code checks are working. An LLM judge for the answers code can't decide is working and checked against hand labels. Next: more trick questions and data leak tests, to reach 100+.
 
 ## How it works
 

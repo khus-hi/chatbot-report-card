@@ -23,6 +23,11 @@ def compare(pairs):
     }
 
 
+def final_labels():
+    """Your second look replaces your first label."""
+    return {**load_labels(LABELS_FILE), **load_labels(SECOND_FILE)}
+
+
 def report(title, pairs):
     counts = compare(pairs)
     total, failed = counts["total"], counts["you_failed"]
@@ -39,7 +44,7 @@ def report(title, pairs):
 def main(judge_version):
     tests = {test["id"]: test for test in load_questions()}
     first, second = load_labels(LABELS_FILE), load_labels(SECOND_FILE)
-    labels = {**first, **second}  # your second look replaces your first label
+    labels = final_labels()
     verdicts = [row for row in load_lines(verdicts_file(judge_version)) if (row["run_id"], row["test_id"]) in labels]
 
     everything, judge_only = [], []

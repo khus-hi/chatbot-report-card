@@ -52,4 +52,7 @@ dl { margin: 0 0 20px; padding: 18px 20px; background: #eef0ff; border-radius: 1
 dt { font-size: 14px; font-weight: 600; color: var(--quiet); }
 dd { margin: 2px 0 14px; }
 dd:last-child { margin-bottom: 0; }
+.trust { display: flex; flex-wrap: wrap; gap: 16px 56px; margin-bottom: 16px; }
+.trust dd { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.2; }
+main > h2 ~ p { max-width: 68ch; }
 footer { padding-block: 32px 48px; font-size: 14px; }

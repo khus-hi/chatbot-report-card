@@ -12,6 +12,9 @@ from jinja2 import Environment, FileSystemLoader
 
 sys.path.insert(0, "checker")
 import store
+from agree import compare, final_labels
+from combine import add_judge_scores
+from judge import JUDGE_VERSION, load_lines, verdicts_file
 from run import load_questions
 
 NAMES = {
@@ -69,10 +72,21 @@ def load_newest_run(wanted):
     return max((run for run in runs if run["version"] == wanted), key=lambda run: run["run"])
 
 
+def judge_check(verdicts, labels):
+    """Count how often the judge agreed with a person, on the answers code can't score."""
+    tests = {test["id"]: test for test in load_questions()}
+    return compare([
+        (labels[(row["run_id"], row["test_id"])], row["verdict"]) for row in verdicts
+        if tests[row["test_id"]]["scored_by"] == "judge" and (row["run_id"], row["test_id"]) in labels
+    ])
+
+
 wanted = sys.argv[1] if len(sys.argv) > 1 else "v1"
 if Path(store.DB_FILE).exists():
     save_newest_run(wanted)
 run = load_newest_run(wanted)
+verdicts, labels = load_lines(verdicts_file(JUDGE_VERSION)), final_labels()
+add_judge_scores(run, verdicts, labels)
 results = run["results"]
 
 checks = []
@@ -98,6 +112,7 @@ page = Environment(loader=FileSystemLoader("site"), autoescape=True).get_templat
     checks=checks, results=results, failed=len(failures), waiting=waiting, names=NAMES,
     passed=sum(check["passed"] for check in checks),
     scored=sum(check["scored"] for check in checks),
+    judge=judge_check(verdicts, labels), by_code=sum(result["scorer"] == "Code" for result in results),
     critical=sum(failure["severity"] == "critical" for failure in failures),
 )
 Path("docs").mkdir(exist_ok=True)
