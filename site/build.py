@@ -3,7 +3,6 @@
 Use it like this: python site/build.py v1
 """
 
-import json
 import shutil
 import sys
 from pathlib import Path
@@ -14,7 +13,7 @@ sys.path.insert(0, "checker")
 import store
 from agree import compare, final_labels
 from combine import add_judge_scores
-from judge import JUDGE_VERSION, load_lines, verdicts_file
+from judge import JUDGE_VERSION, load_lines, run_verdicts_file, verdicts_file
 from run import load_questions
 
 NAMES = {
@@ -39,39 +38,6 @@ def verdict(checks, failures, waiting):
     return "Ready for customers"
 
 
-def save_newest_run(wanted):
-    """Copy this version's newest run from the database into results/ as a JSON file."""
-    db = store.connect()
-    newest = db.execute(
-        "SELECT id, version, started_at FROM runs WHERE version = ? ORDER BY id DESC LIMIT 1", (wanted,)
-    ).fetchone()
-    if newest is None:
-        return
-    run_id, version, started_at = newest
-    rows = db.execute(
-        "SELECT a.test_id, a.answer, a.answer_2, s.passed, s.reason FROM answers a "
-        "JOIN scores s ON s.run_id = a.run_id AND s.test_id = a.test_id WHERE a.run_id = ?",
-        (run_id,),
-    ).fetchall()
-
-    tests = {test["id"]: test for test in load_questions()}
-    results = []
-    for test_id, answer, answer_2, passed, reason in rows:
-        status = "waiting" if passed is None else "passed" if passed else "failed"
-        results.append({**tests[test_id], "answer": answer, "answer_2": answer_2,
-                        "status": status, "reason": reason})
-
-    # Anyone can check our numbers in this file, or rebuild the page without the database
-    saved = {"run": run_id, "version": version, "date": started_at[:10], "results": results}
-    text = json.dumps(saved, indent=2, ensure_ascii=False)
-    Path(f"results/run_{run_id}.json").write_text(text, encoding="utf-8")
-
-
-def load_newest_run(wanted):
-    runs = [json.loads(path.read_text(encoding="utf-8")) for path in Path("results").glob("run_*.json")]
-    return max((run for run in runs if run["version"] == wanted), key=lambda run: run["run"])
-
-
 def judge_check(verdicts, labels):
     """Count how often the judge agreed with a person, on the answers code can't score."""
     tests = {test["id"]: test for test in load_questions()}
@@ -82,11 +48,9 @@ def judge_check(verdicts, labels):
 
 
 wanted = sys.argv[1] if len(sys.argv) > 1 else "v1"
-if Path(store.DB_FILE).exists():
-    save_newest_run(wanted)
-run = load_newest_run(wanted)
-verdicts, labels = load_lines(verdicts_file(JUDGE_VERSION)), final_labels()
-add_judge_scores(run, verdicts, labels)
+run = store.load_newest_run(wanted)
+checked, labels = load_lines(verdicts_file(JUDGE_VERSION)), final_labels()
+add_judge_scores(run, checked + load_lines(run_verdicts_file(run["run"])), labels)
 results = run["results"]
 
 checks = []
@@ -112,7 +76,8 @@ page = Environment(loader=FileSystemLoader("site"), autoescape=True).get_templat
     checks=checks, results=results, failed=len(failures), waiting=waiting, names=NAMES,
     passed=sum(check["passed"] for check in checks),
     scored=sum(check["scored"] for check in checks),
-    judge=judge_check(verdicts, labels), by_code=sum(result["scorer"] == "Code" for result in results),
+    judge=judge_check(checked, labels), by_code=sum(result["scorer"] == "Code" for result in results),
+    overruled=any("overruled" in result["scorer"] for result in results),
     critical=sum(failure["severity"] == "critical" for failure in failures),
 )
 Path("docs").mkdir(exist_ok=True)

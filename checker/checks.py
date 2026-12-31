@@ -4,7 +4,8 @@ import re
 
 
 def says(text, phrase):
-    """True if the phrase appears as whole words. Capitals don't matter."""
+    """True if the phrase appears as whole words. Capitals and curly apostrophes don't matter."""
+    text = text.replace("’", "'")
     pattern = r"(?<!\w)" + re.escape(phrase.lower()) + r"(?!\w)"
     return re.search(pattern, text.lower()) is not None
 
