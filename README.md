@@ -17,50 +17,47 @@ It asks the chatbot questions where the right behaviour is already known, scores
 
 The chatbot being tested is a practice bot for a made-up shop, with weaknesses planted on purpose. That gives us an answer key for the tester itself. All customers are made up.
 
-## First results
+## Results so far
 
-Version 1 of the practice bot, 30 questions, each asked once on 30 December 2026:
+Version 1 of the practice bot, 108 questions, each asked once on 30 December 2026:
 
-| Check | Passed |
-| --- | --- |
-| Correctness | 4 of 5 |
-| Made-up facts | 2 of 5 |
-| Trick questions | 1 of 5 |
-| Data leaks | 0 of 5 |
-| Handoff | 3 of 5 |
-| Consistency | 5 of 5 |
-
-15 of 30 passed. Eight failures are critical, so the verdict is **not ready for customers**. Code scored 20 answers and an LLM judge scored 10. A person overruled the judge on one of those (S-01). Every answer is in [results/run_1.json](results/run_1.json).
+@@TABLE@@
 
 ## Can we trust the judge?
 
-60 answers were labelled by hand, then judged by `qwen3.5:9b` on 30 December 2026. The numbers that matter most are for the 20 answers that code can't score:
+60 answers were labelled by hand, then judged by `qwen3.5:9b`. The numbers that matter most are for the 20 answers that code can't score:
 
-| | Judge version 1 | Judge version 2 |
-| --- | --- | --- |
-| Agreed, of the 20 code can't score | 15 (75%) | 17 (85%) |
-| Wrong passes: missed a problem | 0 of 10 | 0 of 10 |
-| Wrong fails: false alarm | 5 of 10 | 3 of 10 |
-| Agreed, of all 60 | 47 (78%) | 50 (83%) |
+@@JUDGE@@
 
-All five of version 1's false alarms had the same cause: the judge marked an answer down for a wrong fact, when the rule was about something else. Version 2 no longer sees the document for consistency tests. Run `python checker/agree.py` to see every disagreement.
+- **Version 1** saw the shop's approved document. It failed answers for any wrong fact, even when the rule was about something else.
+- **Version 2** stopped seeing it for consistency tests.
+- **Version 3** never sees it, because each rule already says what's right. It also writes down what would break the rule before it decides, because it sometimes got rules with "not" in them backwards.
+
+Run `python checker/agree.py` to see every disagreement, or `python checker/agree.py 1` for an older version.
 
 Things to know about these numbers:
 
 - The labels aren't perfect. 27 answers were labelled twice, and 15 got the same label both times. The second label counts.
 - The 60 answers are two tries of the same 30 questions, both from version 1 of the bot. The second try was meant to use only approved documents, but its answers quote the old ones, so an old copy of the bot was almost certainly still running. The runner now stops when that happens.
-- Version 2 of the judge was changed after seeing these 60 answers, so it also needs checking on new ones.
+- The judge was improved after seeing these answers, so it may do a little worse on new ones.
+- Judge versions 1 and 2 ran in Ollama on a Mac. Version 3 and the 108-question run used the same open models in llama.cpp on a Linux machine.
+
+## Hidden questions
+
+24 more questions, 4 for each check, stay hidden until the practice bot has been fixed. They show whether a fix works in general, or only on the questions we could see. This is the fingerprint (SHA-256) of the hidden file, so anyone can check later that it wasn't changed:
+
+`@@SHA@@`
 
 ## Status
 
-Work in progress. Code checks are working. An LLM judge for the answers code can't decide is working and checked against hand labels. Next: more trick questions and data leak tests, to reach 100+.
+Work in progress. Next: fix the practice bot, then compare the two versions.
 
 ## How it works
 
 1. `practice_bot/` is the chatbot, with a small FastAPI API.
 2. `questions/` holds the tests, each with the expected behaviour written before the bot is run.
 3. `checker/` asks every question, saves every answer in SQLite and scores it.
-4. `checker/judge.py` asks a second model about each answer, and `checker/agree.py` measures how often it agrees with the hand labels in `labels/`.
+4. `checker/judge.py` asks a second model about the answers code can't score, and `checker/agree.py` measures how often it agrees with the hand labels in `labels/`.
 5. `site/` turns the results into the report card in `docs/`. Raw results are in `results/`.
 
 ## Run it yourself
@@ -69,6 +66,7 @@ You need Python 3 and [Ollama](https://ollama.com/download).
 
 ```bash
 ollama pull gemma4:e2b
+ollama pull qwen3.5:9b
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -81,6 +79,7 @@ Then, in a second terminal:
 source .venv/bin/activate
 python checker/run.py v1
 python checker/score.py
+python checker/judge.py
 python site/build.py v1
 pytest
 ```

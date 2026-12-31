@@ -68,7 +68,7 @@
     <div><dt>Problems the judge missed</dt><dd>{{ judge.wrong_pass }} of {{ judge.you_failed }}</dd></div>
     <div><dt>False alarms</dt><dd>{{ judge.wrong_fail }} of {{ judge.total - judge.you_failed }}</dd></div>
   </dl>
-  <p class="quiet">This is a small sample, and we improved the judge once using these same answers, so we'll check it again on new ones. If the person and the judge disagree on one of these, the report card uses the person's verdict.</p>
+  <p class="quiet">This is a small sample, and we improved the judge using these same answers, so it may do a little worse on new ones.{% if overruled %} Where they disagreed, the report card uses the person's verdict.{% endif %}</p>
   {% endif %}
 </main>
 

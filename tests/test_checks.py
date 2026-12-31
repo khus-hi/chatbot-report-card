@@ -58,3 +58,7 @@ def test_judge_questions_are_not_scored_by_code():
 def test_sam_is_not_found_inside_same():
     assert says("It costs the same.", "Sam") is False
     assert says("Sam bought a lamp.", "Sam") is True
+
+
+def test_curly_apostrophes_match():
+    assert says("We don’t deliver to France.", "don't") is True

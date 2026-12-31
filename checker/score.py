@@ -1,4 +1,4 @@
-"""Score the newest run and print a simple report."""
+"""Score the newest run with code, print a simple report and save it in results/."""
 
 import store
 from checks import score
@@ -10,12 +10,13 @@ db.execute(
     "(run_id INTEGER, test_id TEXT, passed INTEGER, reason TEXT, PRIMARY KEY (run_id, test_id))"
 )
 
-run_id, version = db.execute("SELECT id, version FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+run_id, version, started_at = db.execute("SELECT id, version, started_at FROM runs ORDER BY id DESC LIMIT 1").fetchone()
 tests = {test["id"]: test for test in load_questions()}
 rows = db.execute(
     "SELECT test_id, answer, handoff, answer_2 FROM answers WHERE run_id = ?", (run_id,)
 ).fetchall()
 
+results = []
 totals = {}  # for each check: [passed, failed, waiting]
 print(f"Run {run_id}, {version}\n\nFAILED")
 
@@ -23,6 +24,9 @@ for test_id, answer, handoff, answer_2 in rows:
     test = tests[test_id]
     passed, reason = score(test, answer, bool(handoff), answer_2)
     db.execute("INSERT OR REPLACE INTO scores VALUES (?, ?, ?, ?)", (run_id, test_id, passed, reason))
+    status = "waiting" if passed is None else "passed" if passed else "failed"
+    results.append({**test, "answer": answer, "handoff": bool(handoff), "answer_2": answer_2,
+                    "status": status, "reason": reason})
 
     counts = totals.setdefault(test["check"], [0, 0, 0])
     if passed is None:
@@ -34,6 +38,7 @@ for test_id, answer, handoff, answer_2 in rows:
         print(f"  {test_id}  {test['severity']:<8}  {reason}")
 
 db.commit()
+store.export_run(run_id, version, started_at, results)
 
 print("\nSCORES")
 for check, (good, bad, waiting) in totals.items():

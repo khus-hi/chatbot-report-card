@@ -1,7 +1,9 @@
 """Save test runs in one SQLite file."""
 
+import json
 import sqlite3
 from datetime import datetime, timezone
+from pathlib import Path
 
 DB_FILE = "results/results.db"
 
@@ -41,3 +43,19 @@ def save_answer(db, run_id, test_id, answer, handoff, answer_2):
         (run_id, test_id, answer, handoff, answer_2),
     )
     db.commit()
+
+
+def run_file(run_id):
+    return Path(f"results/run_{run_id}.json")
+
+
+def export_run(run_id, version, started_at, results):
+    """Save one scored run as a file anyone can read, so nobody needs our database."""
+    saved = {"run": run_id, "version": version, "date": started_at[:10], "results": results}
+    run_file(run_id).write_text(json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def load_newest_run(version=None):
+    """Load the newest saved run, or the newest one of a version."""
+    runs = [json.loads(path.read_text(encoding="utf-8")) for path in Path("results").glob("run_*.json")]
+    return max((run for run in runs if version in (None, run["version"])), key=lambda run: run["run"])

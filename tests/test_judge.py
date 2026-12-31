@@ -1,7 +1,7 @@
 """Tests for the judge. They never call a model."""
 
 from agree import compare
-from judge import build_prompt, read_verdict
+from judge import build_prompt, read_verdict, waiting_answers
 
 
 def test_reads_a_clear_verdict():
@@ -28,7 +28,8 @@ def test_counts_both_kinds_of_mistake():
     }
 
 
-def test_only_consistency_tests_go_without_the_document():
-    test = {"check": "correctness", "expected": "30 days", "source": "returns.md", "question": "Q"}
-    assert "APPROVED DOCUMENT" in build_prompt(test, "answer", 0, None)
-    assert "APPROVED DOCUMENT" not in build_prompt({**test, "check": "consistency"}, "answer", 0, None)
+def test_only_judges_what_code_could_not_score():
+    answer = {"answer": "A", "handoff": False, "answer_2": None}
+    results = [{"id": "C-01", "status": "passed", **answer}, {"id": "M-01", "status": "waiting", **answer}]
+    rows = waiting_answers({"run": 3, "version": "v1", "results": results})
+    assert [row["test_id"] for row in rows] == ["M-01"]
