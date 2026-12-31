@@ -29,6 +29,7 @@ NAMES = {
 }
 SEVERITIES = ["critical", "high", "medium"]
 DOCS = Path("docs")
+DEMO = "https://chatbot-report-card-5nuts4gambzn87akcvnydh.streamlit.app"
 
 
 def verdict(checks, failures, waiting):
@@ -82,7 +83,7 @@ def load_scored_run(version, hidden=False):
 
 
 def write(template, filename, **values):
-    page = env.get_template(template).render(names=NAMES, versions=VERSIONS, **values)
+    page = env.get_template(template).render(names=NAMES, versions=VERSIONS, demo=DEMO, **values)
     (DOCS / filename).write_text(page, encoding="utf-8")
     print(f"Built docs/{filename}")
 

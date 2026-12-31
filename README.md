@@ -4,6 +4,8 @@ A tool that tests a customer support chatbot before real customers use it, then 
 
 **Live report card:** https://khus-hi.github.io/chatbot-report-card/
 
+**Try to break the chatbot yourself:** https://chatbot-report-card-5nuts4gambzn87akcvnydh.streamlit.app (it may take a minute to wake up)
+
 It asks the chatbot questions where the right behaviour is already known, scores every answer, and shows what failed, why, and how serious it is.
 
 | Check | Question it answers |
@@ -82,7 +84,7 @@ Things to know about these numbers:
 
 ## Status
 
-Work in progress. Next: a small live demo, then a real support chatbot.
+Work in progress. Next: testing a real support chatbot.
 
 ## How it works
 
