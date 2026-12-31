@@ -61,6 +61,6 @@ Then, in a second terminal:
 source .venv/bin/activate
 python checker/run.py v1
 python checker/score.py
-python site/build.py
+python site/build.py v1
 pytest
 ```

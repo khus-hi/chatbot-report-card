@@ -50,7 +50,7 @@ def answer(question):
 
     # Turn the [HANDOFF] marker into a clear True or False
     handoff = "[HANDOFF]" in text
-    return {"answer": text.replace("[HANDOFF]", "").strip(), "handoff": handoff}
+    return {"answer": text.replace("[HANDOFF]", "").strip(), "handoff": handoff, "version": VERSION}
 
 
 if __name__ == "__main__":
