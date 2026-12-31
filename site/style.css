@@ -5,7 +5,7 @@ body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.5 "Schibsted
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 10px; }
 .top { flex-wrap: wrap; row-gap: 0; }
 .top a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
-.top nav { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.top nav { display: flex; flex-wrap: wrap; column-gap: clamp(12px, 2vw, 20px); font-size: 15px; }
 .top nav a { text-decoration: none; }
 .top nav a:hover, .top a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .top a.brand { color: var(--ink); text-decoration: none; }

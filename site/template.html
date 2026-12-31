@@ -18,6 +18,7 @@
     <p>We asked a practice support chatbot {{ run.results | length }} test questions before real customers could use it. This is version {{ run.number }}.</p>
     <h1>{{ run.title }}</h1>
     <p class="lead">It passed {{ run.passed }} of the {{ run.scored }} tests{% if run.waiting %} scored so far{% endif %}.{% if run.critical %} {{ run.critical }} of the failures {{ "is" if run.critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
+    {% if run.title == "Needs work" %}<p>None of the failures are critical, but every check needs 90% to be ready. Still below that: {{ run.below | join(", ") | lower | capitalize }}.</p>{% endif %}
     {% if run.waiting %}<p>{{ run.waiting }} more answers are waiting for the LLM judge.</p>{% endif %}
   </div>
   <div class="checks">

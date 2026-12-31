@@ -21,8 +21,8 @@
 <section class="hero"><div class="wrap columns">
   <div class="summary">
     <p>The same {{ after.results | length }} tests, before and after we changed the chatbot.</p>
-    <h1>{{ before.passed }} passed, then {{ after.passed }}</h1>
-    <p class="lead">{{ changes.better | length }} tests got better and {{ changes.worse | length }} got worse. Critical failures went from {{ before.critical }} to {{ after.critical }}.</p>
+    <h1>From {{ before.passed }} to {{ after.passed }} passed</h1>
+    <p class="lead">{{ changes.better | length }} tests got better and {{ changes.worse | length or "none" }} got worse. {% if before.critical or after.critical %}Critical failures went from {{ before.critical }} to {{ after.critical }}.{% else %}Neither version had a critical failure.{% endif %}</p>
     <p>Version {{ after.number }}: {{ after.title | lower }}.</p>
   </div>
   <div class="checks">
@@ -37,6 +37,14 @@
     {% for pair, filename in pages.items() %}<a href="{{ filename }}" {% if pair == this %}aria-current="page"{% endif %}>Version {{ pair[0] | replace("v", "") }} to {{ pair[1] | replace("v", "") }}</a>
     {% endfor %}
   </div>
+
+  {% if hidden %}
+  {% set old, new = hidden[before.version], hidden[after.version] %}
+  <h2>Does it work on questions we kept hidden?</h2>
+  <p>A fix can look good only because we built it around the questions we could see. So we kept {{ new.results | length }} questions aside, and ran them once the bot was finished.</p>
+  <div class="hidden-result">{{ bars(old, new) }}</div>
+  <p class="quiet">With only {{ new.results | length }} questions, this is a rough check.</p>
+  {% endif %}
 
   {% for title, key, note in [
     ("What got worse", "worse", "These passed before and fail now."),
@@ -64,13 +72,6 @@
   {% endif %}
   {% endfor %}
 
-  {% if hidden %}
-  {% set old, new = hidden[before.version], hidden[after.version] %}
-  <h2>Does it work on questions we kept hidden?</h2>
-  <p>A fix can look good only because we built it around the questions we could see. So we kept {{ new.results | length }} questions aside, and ran them once the bot was finished.</p>
-  <div class="hidden-result">{{ bars(old, new) }}</div>
-  <p class="quiet">With only {{ new.results | length }} questions, this is a rough check.</p>
-  {% endif %}
 </main>
 
 <footer class="wrap quiet">Runs {{ before.run }} and {{ after.run }}, {{ after.date }}. Each question was asked once per version. The shop and its customers are made up.</footer>

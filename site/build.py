@@ -76,6 +76,7 @@ def load_scored_run(version, hidden=False):
     run["failed"] = len(failures)
     run["critical"] = sum(failure["severity"] == "critical" for failure in failures)
     run["title"] = verdict(run["checks"], failures, run["waiting"])
+    run["below"] = [check["name"] for check in run["checks"] if check["passed"] / max(check["scored"], 1) < 0.9]
     run["number"] = version.removeprefix("v")
     return run
 
