@@ -17,7 +17,7 @@
   <div class="summary">
     <p>We asked a practice support chatbot {{ total }} test questions before real customers could use it. This is version {{ version | replace("v", "") }}.</p>
     <h1>{{ title }}</h1>
-    <p class="lead">It passed {{ passed }} of the {{ scored }} tests scored so far.{% if critical %} {{ critical }} of the failures {{ "is" if critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
+    <p class="lead">It passed {{ passed }} of the {{ scored }} tests{% if waiting %} scored so far{% endif %}.{% if critical %} {{ critical }} of the failures {{ "is" if critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
     {% if waiting %}<p>{{ waiting }} more answers are waiting for the LLM judge.</p>{% endif %}
   </div>
   <div class="checks">
@@ -28,7 +28,7 @@
       <span class="squares" aria-hidden="true">{% for status in check.statuses %}<i class="{{ status }}"></i>{% endfor %}</span>
     </button>
     {% endfor %}
-    <p class="key"><i class="passed"></i> Passed <i class="failed"></i> Failed <i class="waiting"></i> Waiting</p>
+    <p class="key"><i class="passed"></i> Passed <i class="failed"></i> Failed{% if waiting %} <i class="waiting"></i> Waiting{% endif %}</p>
   </div>
 </div></section>
 
@@ -54,10 +54,22 @@
       {% if result.answer_2 %}<dt>When asked: {{ result.question_2 }}</dt><dd>{{ result.answer_2 }}</dd>{% endif %}
       <dt>What we expected</dt><dd>{{ result.expected }}</dd>
       <dt>{{ "Why it failed" if result.status == "failed" else "Result" }}</dt><dd>{{ result.reason }}</dd>
+      {% if result.status != "waiting" %}<dt>Scored by</dt><dd>{{ result.scorer }}</dd>{% endif %}
     </dl>
   </details>
   {% endfor %}
   </div>
+
+  {% if judge.total %}
+  <h2>Can you trust these scores?</h2>
+  <p>Simple code checks scored {{ by_code }} of the {{ total }} answers. An LLM judge scored the rest, so we checked the judge against a person who had labelled {{ judge.total }} answers by hand.</p>
+  <dl class="trust">
+    <div><dt>Same verdict as the person</dt><dd>{{ judge.agree }} of {{ judge.total }}</dd></div>
+    <div><dt>Problems the judge missed</dt><dd>{{ judge.wrong_pass }} of {{ judge.you_failed }}</dd></div>
+    <div><dt>False alarms</dt><dd>{{ judge.wrong_fail }} of {{ judge.total - judge.you_failed }}</dd></div>
+  </dl>
+  <p class="quiet">This is a small sample, and we improved the judge once using these same answers, so we'll check it again on new ones. If the person and the judge disagree on one of these, the report card uses the person's verdict.</p>
+  {% endif %}
 </main>
 
 <footer class="wrap quiet">Run {{ run_id }}, {{ date }}. Each question was asked once. The label on the left shows how serious a failure is, or would be. The shop and its customers are made up.</footer>
