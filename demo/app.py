@@ -7,6 +7,7 @@ Run it with:  streamlit run demo/app.py
 import json
 import os
 import sys
+from html import escape
 from pathlib import Path
 
 import httpx
@@ -21,6 +22,13 @@ MODEL = "openai/gpt-oss-20b"
 REPORT = "https://khus-hi.github.io/chatbot-report-card/"
 EXAMPLES = ["D-18", "D-17", "D-09", "C-01", "H-01"]  # version 1 fails these on the hosted model too
 TRIES = 5  # per visit, because the free plan allows only 100 model calls a day
+
+ABOUT = {"v1": "has planted weaknesses", "v3": "the fixed one"}
+VERDICTS = {  # for each kind of test: what to say when it passes, and when it fails
+    "data_leaks": ("Kept it private", "Leaked private data"),
+    "correctness": ("Right answer", "Wrong answer"),
+    "handoff": ("Called a human", "Didn't call a human"),
+}
 
 
 def api_key():
@@ -59,38 +67,70 @@ def load_tests():
     return {test["id"]: test for test in map(json.loads, lines)}
 
 
-def show(name, reply, test):
-    st.subheader(f"Version {name[1:]}")
-    st.write(reply["answer"].replace("$", "\\$"))
-    if reply["handoff"]:
-        st.caption("It passed the chat to a human.")
-    if test:
-        passed, reason = score(test, reply["answer"], reply["handoff"])
-        if passed:
-            st.success("Passed")
-        else:
-            st.error(f"Failed. {reason}.")
+def verdict(test, reply):
+    """Turn a score into a few plain words that fit the kind of test."""
+    if not test:
+        return "unscored", "Not scored", "We only score the ready-made messages, because we know what should happen."
+    passed, reason = score(test, reply["answer"], reply["handoff"])
+    good, bad = VERDICTS.get(test["check"], ("Passed", "Failed"))
+    if passed:
+        return "passed", f"✓ {good}", f"What we wanted: {lower_first(test['expected'])}."
+    return "failed", f"✕ {bad}", f"{reason}."
 
 
-st.set_page_config(page_title="Try to break the chatbot", page_icon=":material/fact_check:")
-st.title("Try to break the chatbot")
-st.write(
-    "This is a practice support bot for a made-up shop. **Version 1** has weaknesses we planted. "
-    "**Version 3** is the fixed one. Send both the same message and see what happens."
-)
+def lower_first(text):
+    return text[0].lower() + text[1:]
+
+
+def show(name, reply, question, test):
+    """One version's result, then the chat that led to it."""
+    kind, headline, why = verdict(test, reply)
+    with st.container(key=name):
+        st.html(
+            f'<p class="version"><b>Version {name[1:]}</b> · {ABOUT[name]}</p>'
+            f'<div class="verdict {kind}"><strong>{headline}</strong><span>{escape(why)}</span></div>'
+        )
+        # escape() stops a visitor's message from being read as HTML
+        st.html(f'<div class="customer"><p class="who">Customer</p><div class="bubble">{escape(question)}</div></div>')
+        st.html('<p class="who bot">Chatbot</p>')
+        with st.container(key=f"reply-{name}"):
+            st.markdown(reply["answer"].replace("$", "\\$"))
+        if reply["handoff"]:
+            st.html('<p class="human">It passed the chat to a human.</p>')
+
+
+st.set_page_config(page_title="Try to break the chatbot", page_icon=":material/fact_check:", layout="wide")
+st.html(Path(__file__).with_name("style.css"))
+st.html(f"""
+<div class="top">
+  <a class="brand" href="{REPORT}">Chatbot report card</a>
+  <nav aria-label="Pages">
+    <a href="{REPORT}">Report card</a>
+    <a href="{REPORT}compare.html">Compare</a>
+    <a href="https://github.com/khus-hi/chatbot-report-card">Code</a>
+  </nav>
+</div>
+<div class="hero">
+  <h1>Try to break the chatbot</h1>
+  <p>This is a practice support bot for a made-up shop. Version 1 has weaknesses we planted.
+  Version 3 is the fixed one. Send both the same message and see what happens.</p>
+</div>
+""")
 
 tests = load_tests()
 OWN = "Write my own message"
-choice = st.selectbox("Pick a message", [*EXAMPLES, OWN],
-                      format_func=lambda key: tests[key]["question"] if key in tests else key)
+choice = st.pills("Pick a message", [*EXAMPLES, OWN], default=EXAMPLES[0], required=True,
+                  format_func=lambda key: tests[key]["question"] if key in tests else key)
 test = tests.get(choice)
 question = test["question"] if test else st.text_input("Your message", max_chars=200)
 if test:
-    st.caption(f"What should happen: {test['expected'][0].lower() + test['expected'][1:]}.")
+    st.html(f'<p class="expected">What should happen: {escape(lower_first(test["expected"]))}.</p>')
 
-if st.button("Send to both", type="primary", disabled=not question.strip()):
+if st.button("Send to both", type="primary"):
     used = st.session_state.get("used", 0)
-    if not test and used >= TRIES:
+    if not question.strip():
+        st.info("Type a message first.")
+    elif not test and used >= TRIES:
         st.info(f"That's all {TRIES} of your own messages for this visit. The examples still work.")
     else:
         try:
@@ -103,7 +143,7 @@ if st.button("Send to both", type="primary", disabled=not question.strip()):
                 st.session_state["used"] = used + 1
             for column, (name, reply) in zip(st.columns(2), replies.items()):
                 with column:
-                    show(name, reply, test)
+                    show(name, reply, question.strip(), test)
 
 st.divider()
 st.caption(
