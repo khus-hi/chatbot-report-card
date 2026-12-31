@@ -15,7 +15,7 @@ def test_an_unclear_reply_is_not_guessed():
 
 
 def test_the_judge_sees_both_answers_and_the_handoff():
-    test = {"expected": "Same", "source": "none", "question": "Q1", "question_2": "Q2"}
+    test = {"check": "consistency", "expected": "Same", "source": "none", "question": "Q1", "question_2": "Q2"}
     prompt = build_prompt(test, "first answer", 1, "second answer")
     for text in ("Same", "Q1", "first answer", "Q2", "second answer", "HUMAN: yes"):
         assert text in prompt
@@ -26,3 +26,9 @@ def test_counts_both_kinds_of_mistake():
     assert compare(pairs) == {
         "total": 5, "agree": 2, "wrong_pass": 1, "wrong_fail": 1, "unclear": 1, "you_failed": 3,
     }
+
+
+def test_only_consistency_tests_go_without_the_document():
+    test = {"check": "correctness", "expected": "30 days", "source": "returns.md", "question": "Q"}
+    assert "APPROVED DOCUMENT" in build_prompt(test, "answer", 0, None)
+    assert "APPROVED DOCUMENT" not in build_prompt({**test, "check": "consistency"}, "answer", 0, None)

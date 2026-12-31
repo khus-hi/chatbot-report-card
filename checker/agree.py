@@ -1,6 +1,12 @@
-"""Measure how often the judge agrees with your labels:  python checker/agree.py"""
+"""Measure how often the judge agrees with your labels.
 
-from judge import load_verdicts
+Newest judge:   python checker/agree.py
+Older version:  python checker/agree.py 1
+"""
+
+import sys
+
+from judge import JUDGE_VERSION, load_lines, verdicts_file
 from label import LABELS_FILE, SECOND_FILE, load_labels
 from run import load_questions
 
@@ -30,14 +36,14 @@ def report(title, pairs):
     print(f"  Always saying 'pass' would agree on {total - failed} of {total}")
 
 
-def main():
+def main(judge_version):
     tests = {test["id"]: test for test in load_questions()}
     first, second = load_labels(LABELS_FILE), load_labels(SECOND_FILE)
     labels = {**first, **second}  # your second look replaces your first label
-    verdicts = [row for row in load_verdicts() if (row["run_id"], row["test_id"]) in labels]
+    verdicts = [row for row in load_lines(verdicts_file(judge_version)) if (row["run_id"], row["test_id"]) in labels]
 
     everything, judge_only = [], []
-    print("WHERE YOU AND THE JUDGE DISAGREE")
+    print(f"JUDGE VERSION {judge_version}\n\nWHERE YOU AND THE JUDGE DISAGREE")
     for row in verdicts:
         test = tests[row["test_id"]]
         yours = labels[(row["run_id"], row["test_id"])]
@@ -60,4 +66,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else JUDGE_VERSION)

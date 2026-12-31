@@ -32,6 +32,24 @@ Version 1 of the practice bot, 30 questions, each asked once on 30 December 2026
 
 Code scored 20 answers: 10 passed and 10 failed. Seven failures are critical, so the verdict is **not ready for customers**. Every answer is in [results/run_1.json](results/run_1.json).
 
+## Can we trust the judge?
+
+60 answers were labelled by hand, then judged by `qwen3.5:9b` (judge version 1, 30 December 2026):
+
+| | All 60 answers | The 20 that code can't score |
+| --- | --- | --- |
+| Agreed with the hand labels | 47 (78%) | 15 (75%) |
+| Wrong passes: missed a problem | 0 of 26 | 0 of 10 |
+| Wrong fails: false alarm | 13 of 34 | 5 of 10 |
+
+All five false alarms in the second column had the same cause: the judge marked an answer down for a wrong fact, when the rule was about something else. Judge version 2 no longer sees the document for consistency tests, and hasn't been measured yet.
+
+Things to know about these numbers:
+
+- The labels aren't perfect. 27 answers were labelled twice, and 15 got the same label both times. The second label counts.
+- The 60 answers are two tries of the same 30 questions, both from version 1 of the bot. The second try was meant to use only approved documents, but its answers quote the old ones, so an old copy of the bot was almost certainly still running. The runner now stops when that happens.
+- Version 2 of the judge was changed after seeing these 60 answers, so it also needs checking on new ones.
+
 ## Status
 
 Work in progress. Code checks are working. An LLM judge for the answers code can't decide is written, and is now being checked against labels written by hand.
