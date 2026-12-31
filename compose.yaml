@@ -1,0 +1,35 @@
+# Start the practice chatbot and its model:  docker compose up
+# Pick a version of the bot like this:       BOT_VERSION=v1 docker compose up
+services:
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  # Downloads the model the first time, then stops
+  model:
+    image: ollama/ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "gemma4:e2b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  bot:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      BOT_VERSION: ${BOT_VERSION:-v3}
+    depends_on:
+      model:
+        condition: service_completed_successfully
+
+volumes:
+  models:
