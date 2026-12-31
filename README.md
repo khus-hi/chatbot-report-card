@@ -128,6 +128,15 @@ python site/build.py
 pytest
 ```
 
+### Live demo
+
+`demo/app.py` is a small Streamlit app that sends one message to version 1 and version 3, using a free model hosted by Groq. Put your own key in `.streamlit/secrets.toml` as `GROQ_API_KEY = "..."`. Git ignores that file.
+
+```bash
+pip install -r demo/requirements.txt
+streamlit run demo/app.py
+```
+
 ### With Docker
 
 ```bash
