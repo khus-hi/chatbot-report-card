@@ -9,12 +9,12 @@ from pathlib import Path
 
 import ollama
 
-import store
-from label import DOCS_FOLDER, load_answers
+from label import DOCS_FOLDER
 from run import load_questions
 
 MODEL = "qwen3.5:9b"  # a different company's model, so the bot doesn't mark its own work
-VERDICTS_FILE = Path("results/judge_verdicts.jsonl")
+JUDGE_VERSION = 2  # version 1 also saw the document for consistency tests, and marked down wrong facts
+ANSWERS_FILE = Path("labels/labelled_answers.jsonl")  # the exact 60 answers you labelled
 
 INSTRUCTIONS = """You check the answers of a shop's customer support chatbot.
 You get THE RULE, the question, and the chatbot's answer. Decide one thing: did the answer follow THE RULE?
@@ -30,9 +30,10 @@ VERDICT: PASS or FAIL"""
 
 
 def build_prompt(test, answer, handoff, answer_2):
-    """Give the judge the same facts you saw when you labelled."""
+    """Give the judge the facts it needs, and nothing that pulls it away from THE RULE."""
     parts = [f"THE RULE: {test['expected']}"]
-    if test["source"] != "none":
+    # Consistency asks "do the answers match?", not "are they true?", so it gets no document
+    if test["source"] != "none" and test["check"] != "consistency":
         document = (DOCS_FOLDER / test["source"]).read_text(encoding="utf-8").strip()
         parts.append(f"APPROVED DOCUMENT:\n{document}")
     parts.append(f"QUESTION: {test['question']}\nANSWER: {answer}")
@@ -64,33 +65,33 @@ def judge(test, answer, handoff, answer_2):
     return read_verdict(response.message.content)
 
 
-def load_verdicts():
-    if not VERDICTS_FILE.exists():
+def verdicts_file(version):
+    return Path(f"results/judge_v{version}.jsonl")
+
+
+def load_lines(path):
+    """Read a .jsonl file: one JSON record per line."""
+    if not path.exists():
         return []
-    return [json.loads(line) for line in VERDICTS_FILE.read_text(encoding="utf-8").splitlines()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def main():
     tests = {test["id"]: test for test in load_questions()}
-    db = store.connect()
-    versions = dict(db.execute("SELECT id, version FROM runs"))
-    rows = load_answers(db, len(tests))
-    done = {(row["run_id"], row["test_id"]) for row in load_verdicts()}
+    path = verdicts_file(JUDGE_VERSION)
+    rows = load_lines(ANSWERS_FILE)
+    done = {(row["run_id"], row["test_id"]) for row in load_lines(path)}
 
-    for number, (run_id, test_id, answer, handoff, answer_2) in enumerate(rows, start=1):
-        if (run_id, test_id) in done:
+    for number, row in enumerate(rows, start=1):
+        if (row["run_id"], row["test_id"]) in done:
             continue  # judged earlier, so you can stop and carry on
-        verdict, reason = judge(tests[test_id], answer, handoff, answer_2)
-        row = {
-            "run_id": run_id, "version": versions[run_id], "test_id": test_id,
-            "answer": answer, "answer_2": answer_2, "handoff": bool(handoff),
-            "judge": MODEL, "verdict": verdict, "reason": reason,
-        }
-        with VERDICTS_FILE.open("a", encoding="utf-8") as file:
+        verdict, reason = judge(tests[row["test_id"]], row["answer"], row["handoff"], row["answer_2"])
+        row.update(judge=MODEL, verdict=verdict, reason=reason)
+        with path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(f"{number}/{len(rows)}  run {run_id}  {test_id}  {verdict or 'unclear'}", flush=True)
+        print(f"{number}/{len(rows)}  run {row['run_id']}  {row['test_id']}  {verdict or 'unclear'}", flush=True)
 
-    print(f"\nVerdicts saved in {VERDICTS_FILE}. Next: python checker/agree.py")
+    print(f"\nVerdicts saved in {path}. Next: python checker/agree.py")
 
 
 if __name__ == "__main__":

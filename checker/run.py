@@ -18,7 +18,7 @@ def load_questions():
 
 def check_version(version):
     """Stop if the bot that is running isn't the version we were asked to test."""
-    running = ask(URL, "Hello").get("version", version)  # other chatbots may not say
+    running = ask(URL, "Hello").get("version", "an old copy that doesn't say its version")
     if running != version:
         sys.exit(f"The bot that is running is {running}, not {version}. Restart it first.")
 
