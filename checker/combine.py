@@ -21,3 +21,19 @@ def add_judge_scores(run, verdicts, labels):
         elif label:
             result["scorer"] = "A person, who overruled the LLM judge"
             result["reason"] = f"A person marked this as a {label}. The judge had said {row['verdict']}."
+
+
+def changes(before, after):
+    """Sort every test by what happened to it between two versions."""
+    old = {result["id"]: result for result in before}
+    groups = {"better": [], "worse": [], "failing": []}
+    for new in after:
+        pair = {"old": old[new["id"]], "new": new}
+        was, now = pair["old"]["status"], new["status"]
+        if was == "failed" and now == "passed":
+            groups["better"].append(pair)
+        elif was == "passed" and now == "failed":
+            groups["worse"].append(pair)
+        elif was == now == "failed":
+            groups["failing"].append(pair)
+    return groups

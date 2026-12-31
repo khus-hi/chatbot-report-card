@@ -51,11 +51,20 @@ def run_file(run_id):
 
 def export_run(run_id, version, started_at, results):
     """Save one scored run as a file anyone can read, so nobody needs our database."""
-    saved = {"run": run_id, "version": version, "date": started_at[:10], "results": results}
+    hidden = all(result["id"].startswith("X-") for result in results)
+    saved = {"run": run_id, "version": version, "date": started_at[:10], "hidden": hidden, "results": results}
     run_file(run_id).write_text(json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def load_newest_run(version=None):
-    """Load the newest saved run, or the newest one of a version."""
+def load_run(run_id):
+    return json.loads(run_file(run_id).read_text(encoding="utf-8"))
+
+
+def load_newest_run(version=None, hidden=None):
+    """Load the newest saved run. You can ask for one version, and for hidden or visible questions."""
     runs = [json.loads(path.read_text(encoding="utf-8")) for path in Path("results").glob("run_*.json")]
-    return max((run for run in runs if version in (None, run["version"])), key=lambda run: run["run"])
+    return max(
+        (run for run in runs
+         if version in (None, run["version"]) and hidden in (None, run.get("hidden", False))),
+        key=lambda run: run["run"],
+    )

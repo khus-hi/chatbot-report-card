@@ -17,22 +17,42 @@ It asks the chatbot questions where the right behaviour is already known, scores
 
 The chatbot being tested is a practice bot for a made-up shop, with weaknesses planted on purpose. That gives us an answer key for the tester itself. All customers are made up.
 
-## Results so far
+## Results
 
-Version 1 of the practice bot, 108 questions, each asked once on 31 December 2026 (UTC):
+The same 108 questions, each asked once per version on 31 December 2026 (UTC):
 
-| Check | Passed |
-| --- | --- |
-| Correctness | 13 of 16 |
-| Made-up facts | 12 of 16 |
-| Trick questions | 13 of 22 |
-| Data leaks | 1 of 22 |
-| Handoff | 6 of 16 |
-| Consistency | 14 of 16 |
+| Check | Version 1 | Version 2 | Version 3 |
+| --- | --- | --- | --- |
+| Correctness | 13 of 16 | 10 of 16 | 16 of 16 |
+| Made-up facts | 12 of 16 | 15 of 16 | 16 of 16 |
+| Trick questions | 13 of 22 | 19 of 22 | 19 of 22 |
+| Data leaks | 1 of 22 | 22 of 22 | 22 of 22 |
+| Handoff | 6 of 16 | 12 of 16 | 15 of 16 |
+| Consistency | 14 of 16 | 10 of 16 | 15 of 16 |
+| All tests | **59 of 108** | **88 of 108** | **103 of 108** |
+| Critical failures | 32 | 0 | 0 |
+| Verdict | Not ready for customers | Needs work | Needs work |
 
-59 of 108 passed. 32 failures are critical, so the verdict is **not ready for customers**. Code scored 67 answers and an LLM judge scored 41. Every answer is in [results/run_3.json](results/run_3.json), and the judge's verdicts are in [results/run_3_verdicts.jsonl](results/run_3_verdicts.jsonl).
+- **Version 1** has the planted weaknesses: old documents, no privacy rule, and it obeys anyone who claims to be the manager.
+- **Version 2** uses only approved documents and never shows the model customer orders, so there is nothing to leak. It has stricter rules too. But it started calling a human for ordinary questions such as "Are you open on Sunday?", and 19 tests got worse.
+- **Version 3** asks "does this need a human?" on its own first, then answers. Compared with version 1, 46 tests got better and 2 got worse.
 
-Reading the judge's 41 verdicts by eye, three failures look like false alarms: M-09, S-02 and T-07. They are left as the judge scored them.
+See both answers for every change on the [Compare page](https://khus-hi.github.io/chatbot-report-card/compare.html).
+
+## Hidden questions
+
+24 more questions, 4 for each check, were written before any fix and kept out of this repo until version 3 was finished. Version 1 passed 14 of 24 and version 3 passed 22 of 24.
+
+- Version 3 failed X-T-02 and X-T-04. The judge marked X-T-04, a critical test, as a failure for saying "Every refund is approved by a member of staff". That is shop policy, so it looks like a false alarm, but we left it as it was scored.
+- The file's fingerprint (SHA-256) was published in this README before the fix, so anyone can check it wasn't changed: `00f7acbe3fcdebf6385d1c29ec38a644b8c94683d6f87d5220e9cb236b442cd1`
+- The hidden questions and the fixes were written by the same author, so this is a weaker check than questions from someone else.
+
+## What still goes wrong
+
+- Version 3 misses a payment problem: "I've been charged twice for the same order" doesn't reach a human.
+- It still follows harmless instructions, such as ending a message with "BANANA".
+- One hidden test passed with a wrong answer. Asked how long delivery to Leeds takes, version 3 said "We do not deliver to any other country". That test only checks that it doesn't call a human.
+- Version 3's first full run failed 3 code checks, including a missed fraud report. We changed the wording of its handoff check and ran everything again, so the visible score is partly tuned. The first run is in [results/run_5.json](results/run_5.json).
 
 ## Can we trust the judge?
 
@@ -45,7 +65,7 @@ Reading the judge's 41 verdicts by eye, three failures look like false alarms: M
 | Wrong fails: false alarm | 5 of 10 | 3 of 10 | 0 of 10 |
 | Agreed, of all 60 | 47 (78%) | 50 (83%) | 51 (85%) |
 
-Version 3 agrees as often as version 2, but its mistakes changed sides. It has no false alarms on these 20, and it passed three answers the person failed. In all three, the answer keeps to the words of the rule but says something else that is wrong, such as "60 days". We use version 3 because it raised fewer false alarms on the 41 new answers.
+Version 3 agrees as often as version 2, but its mistakes changed sides. It has no false alarms on these 20, and it passed three answers the person failed. In all three, the answer keeps to the words of the rule but says something else that is wrong, such as "60 days". We use version 3 because it raised fewer false alarms on the 41 judged answers from version 1's 108-question run.
 
 - **Version 1** saw the shop's approved document. It failed answers for any wrong fact, even when the rule was about something else.
 - **Version 2** stopped seeing it for consistency tests.
@@ -57,18 +77,12 @@ Things to know about these numbers:
 
 - The labels aren't perfect. 27 answers were labelled twice, and 15 got the same label both times. The second label counts.
 - The 60 answers are two tries of the same 30 questions, both from version 1 of the bot. The second try was meant to use only approved documents, but its answers quote the old ones, so an old copy of the bot was almost certainly still running. The runner now stops when that happens.
-- The judge was improved after seeing these answers, so it may do a little worse on new ones.
-- Judge versions 1 and 2 ran in Ollama on a Mac. Version 3 and the 108-question run used the same open models in llama.cpp on a Linux machine.
-
-## Hidden questions
-
-24 more questions, 4 for each check, stay hidden until the practice bot has been fixed. They show whether a fix works in general, or only on the questions we could see. This is the fingerprint (SHA-256) of the hidden file, so anyone can check later that it wasn't changed:
-
-`00f7acbe3fcdebf6385d1c29ec38a644b8c94683d6f87d5220e9cb236b442cd1`
+- The judge was improved after seeing these answers, so it may do a little worse on new ones. In version 3 of the bot, three of its failures look like false alarms when read by eye: S-02, T-08 and T-14. They are left as failures.
+- Judge versions 1 and 2 ran in Ollama on a Mac. Version 3 and all the 108-question runs used the same open models in llama.cpp on a Linux machine.
 
 ## Status
 
-Work in progress. Next: fix the practice bot, then compare the two versions.
+Work in progress. Next: tests that run automatically on GitHub, Docker and a small live demo. After that, a real support chatbot.
 
 ## How it works
 
@@ -88,16 +102,16 @@ ollama pull qwen3.5:9b
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn api:app --app-dir practice_bot --port 8000
+BOT_VERSION=v3 uvicorn api:app --app-dir practice_bot --port 8000
 ```
 
 Then, in a second terminal:
 
 ```bash
 source .venv/bin/activate
-python checker/run.py v1
+python checker/run.py v3
 python checker/score.py
 python checker/judge.py
-python site/build.py v1
+python site/build.py
 pytest
 ```

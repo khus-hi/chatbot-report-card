@@ -2,7 +2,7 @@
 
 import store
 from checks import score
-from run import load_questions
+from run import load_all_questions
 
 db = store.connect()
 db.execute(
@@ -11,7 +11,7 @@ db.execute(
 )
 
 run_id, version, started_at = db.execute("SELECT id, version, started_at FROM runs ORDER BY id DESC LIMIT 1").fetchone()
-tests = {test["id"]: test for test in load_questions()}
+tests = {test["id"]: test for test in load_all_questions()}
 rows = db.execute(
     "SELECT test_id, answer, handoff, answer_2 FROM answers WHERE run_id = ?", (run_id,)
 ).fetchall()

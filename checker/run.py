@@ -1,4 +1,8 @@
-"""Ask the chatbot every test question and save every answer."""
+"""Ask the chatbot every test question and save every answer.
+
+Visible questions:  python checker/run.py v2
+Hidden questions:   python checker/run.py v2 hidden
+"""
 
 import json
 import sys
@@ -8,12 +12,17 @@ import store
 from connect import ask
 
 URL = "http://127.0.0.1:8000/chat"
-QUESTIONS_FILE = Path("questions/visible.jsonl")
+VISIBLE = Path("questions/visible.jsonl")
+HIDDEN = Path("questions/hidden.jsonl")  # only added once version 2 of the bot was finished
 
 
-def load_questions():
-    lines = QUESTIONS_FILE.read_text(encoding="utf-8").splitlines()
+def load_questions(path=VISIBLE):
+    lines = path.read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
+
+
+def load_all_questions():
+    return load_questions() + (load_questions(HIDDEN) if HIDDEN.exists() else [])
 
 
 def check_version(version):
@@ -23,9 +32,9 @@ def check_version(version):
         sys.exit(f"The bot that is running is {running}, not {version}. Restart it first.")
 
 
-def main(version):
+def main(version, path):
     check_version(version)
-    tests = load_questions()
+    tests = load_questions(path)
     db = store.connect()
     run_id = store.start_run(db, version)
 
@@ -44,4 +53,4 @@ def main(version):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], HIDDEN if "hidden" in sys.argv[2:] else VISIBLE)

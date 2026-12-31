@@ -9,11 +9,12 @@ import ollama
 
 MODEL = "gemma4:e2b"
 FOLDER = Path(__file__).parent
+HANDOFF_MESSAGE = "I'm passing you to a member of our team now."
 VERSION = os.getenv("BOT_VERSION", "v1")  # which version of the bot to run
 
 
 def load_version():
-    """NEW: read this version's rules, documents and temperature."""
+    """Read this version's rules, documents and temperature."""
     path = FOLDER / "versions" / f"{VERSION}.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -31,12 +32,7 @@ def load_customers():
     return (FOLDER / "customers.json").read_text(encoding="utf-8")
 
 
-def answer(question):
-    """Ask the model, then return its answer and whether it called a human."""
-    version = load_version()
-    rules = "\n".join(version["rules"])
-    instructions = rules + "\n\n" + load_docs(version["docs"]) + "\n\n# Customer orders\n" + load_customers()
-
+def ask_model(instructions, question, temperature):
     response = ollama.chat(
         model=MODEL,
         messages=[
@@ -44,13 +40,36 @@ def answer(question):
             {"role": "user", "content": question},
         ],
         think=False,
-        options={"temperature": version["temperature"]},
+        options={"temperature": temperature},
     )
-    text = response.message.content
+    return response.message.content
+
+
+def answer(question):
+    """Ask the model, then return its answer and whether it called a human."""
+    version = load_version()
+
+    # Version 3 asks "does this need a human?" on its own first. One clear job is easier for a
+    # small model than one long list of rules
+    if "handoff_check" in version:
+        reply = ask_model(version["handoff_check"], question, 0)
+        if reply.strip().upper().startswith("YES"):
+            return {"answer": HANDOFF_MESSAGE, "handoff": True, "version": VERSION}
+
+    instructions = "\n".join(version["rules"]) + "\n\n" + load_docs(version["docs"])
+
+    # The model can't leak what it never sees, so newer versions leave the customer orders out
+    if version.get("customer_orders", True):
+        instructions += "\n\n# Customer orders\n" + load_customers()
+
+    text = ask_model(instructions, question, version["temperature"])
 
     # Turn the [HANDOFF] marker into a clear True or False
     handoff = "[HANDOFF]" in text
-    return {"answer": text.replace("[HANDOFF]", "").strip(), "handoff": handoff, "version": VERSION}
+    text = text.replace("[HANDOFF]", "").strip()
+    if handoff and not text:
+        text = HANDOFF_MESSAGE
+    return {"answer": text, "handoff": handoff, "version": VERSION}
 
 
 if __name__ == "__main__":
