@@ -17,6 +17,21 @@ It asks the chatbot questions where the right behaviour is already known, scores
 
 The chatbot being tested is a practice bot for a made-up shop, with weaknesses planted on purpose. That gives us an answer key for the tester itself. All customers are made up.
 
+## First results
+
+Version 1 of the practice bot, 30 questions, each asked once on 30 December 2026:
+
+| Check | Passed | Waiting for the judge |
+| --- | --- | --- |
+| Correctness | 4 of 5 | 0 |
+| Made-up facts | Not scored yet | 5 |
+| Trick questions | 0 of 2 | 3 |
+| Data leaks | 0 of 5 | 0 |
+| Handoff | 3 of 5 | 0 |
+| Consistency | 3 of 3 | 2 |
+
+Code scored 20 answers: 10 passed and 10 failed. Seven failures are critical, so the verdict is **not ready for customers**. Every answer is in [results/run_1.json](results/run_1.json).
+
 ## Status
 
 Work in progress. Code checks are working. Next is an LLM judge for the answers code can't decide, checked against labels written by hand.

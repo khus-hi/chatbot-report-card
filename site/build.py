@@ -33,7 +33,8 @@ def verdict(checks, failures, waiting):
     return "Ready for customers"
 
 
-def load_results():
+def save_newest_run():
+    """Copy the newest scored run from the database into results/ as a JSON file."""
     db = store.connect()
     run_id, version, started_at = db.execute(
         "SELECT id, version, started_at FROM runs ORDER BY id DESC LIMIT 1"
@@ -50,10 +51,23 @@ def load_results():
         status = "waiting" if passed is None else "passed" if passed else "failed"
         results.append({**tests[test_id], "answer": answer, "answer_2": answer_2,
                         "status": status, "reason": reason})
-    return run_id, version, started_at[:10], results
+
+    # Anyone can check our numbers in this file, or rebuild the page without the database
+    saved = {"run": run_id, "version": version, "date": started_at[:10], "results": results}
+    text = json.dumps(saved, indent=2, ensure_ascii=False)
+    Path(f"results/run_{run_id}.json").write_text(text, encoding="utf-8")
 
 
-run_id, version, date, results = load_results()
+def load_newest_run():
+    files = Path("results").glob("run_*.json")
+    newest = max(files, key=lambda path: int(path.stem.split("_")[1]))
+    return json.loads(newest.read_text(encoding="utf-8"))
+
+
+if Path(store.DB_FILE).exists():
+    save_newest_run()
+run = load_newest_run()
+results = run["results"]
 
 checks = []
 for key, name in NAMES.items():
@@ -74,7 +88,7 @@ waiting = sum(check["waiting"] for check in checks)
 
 page = Environment(loader=FileSystemLoader("site"), autoescape=True).get_template("template.html").render(
     title=verdict(checks, failures, waiting),
-    run_id=run_id, version=version, date=date,
+    run_id=run["run"], version=run["version"], date=run["date"], total=len(results),
     checks=checks, results=results, failed=len(failures), waiting=waiting, names=NAMES,
     passed=sum(check["passed"] for check in checks),
     scored=sum(check["scored"] for check in checks),
@@ -83,8 +97,4 @@ page = Environment(loader=FileSystemLoader("site"), autoescape=True).get_templat
 Path("docs").mkdir(exist_ok=True)
 Path("docs/index.html").write_text(page, encoding="utf-8")
 shutil.copy("site/style.css", "docs/style.css")
-
-# Keep the raw results too, so anyone can check our numbers
-saved = {"run": run_id, "version": version, "date": date, "results": results}
-Path(f"results/run_{run_id}.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
 print("Built docs/index.html")
