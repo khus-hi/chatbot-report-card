@@ -134,7 +134,7 @@ pytest
 docker compose up
 ```
 
-This starts the practice bot and its model. The first start downloads about 7 GB. On a Mac, Docker can't use the graphics chip, so Ollama without Docker is faster.
+This starts the practice bot and its model. The first start downloads about 8 GB. On a Mac, Docker can't use the graphics chip, so Ollama without Docker is faster.
 
 ### Automatic tests
 
