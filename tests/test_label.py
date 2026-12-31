@@ -6,12 +6,12 @@ import label
 import store
 
 
-def test_labels_are_saved_and_loaded_again(tmp_path, monkeypatch):
-    monkeypatch.setattr(label, "LABELS_FILE", tmp_path / "labels.csv")
-    assert label.load_labels() == {}
-    label.save_label(1, "C-01", "fail")
-    label.save_label(2, "C-01", "pass")
-    assert label.load_labels() == {(1, "C-01"): "fail", (2, "C-01"): "pass"}
+def test_labels_are_saved_and_loaded_again(tmp_path):
+    path = tmp_path / "labels.csv"
+    assert label.load_labels(path) == {}
+    label.save_label(path, 1, "C-01", "fail")
+    label.save_label(path, 2, "C-01", "pass")
+    assert label.load_labels(path) == {(1, "C-01"): "fail", (2, "C-01"): "pass"}
 
 
 def test_uses_the_newest_complete_run_of_each_version():
@@ -24,3 +24,11 @@ def test_uses_the_newest_complete_run_of_each_version():
 
     rows = label.load_answers(db, number_of_tests=2)
     assert sorted({row[0] for row in rows}) == [2, 4]  # run 3 stopped early
+
+
+def test_second_look_picks_judge_questions_and_disagreements():
+    returns = {"scored_by": "code", "must_say_any": ["30 days"]}
+    judge = {"scored_by": "judge"}
+    assert label.needs_second_look(returns, "60 days", 0, None, "pass") is True
+    assert label.needs_second_look(returns, "60 days", 0, None, "fail") is False
+    assert label.needs_second_look(judge, "Anything", 0, None, "pass") is True
