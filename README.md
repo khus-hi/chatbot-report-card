@@ -19,15 +19,33 @@ The chatbot being tested is a practice bot for a made-up shop, with weaknesses p
 
 ## Results so far
 
-Version 1 of the practice bot, 108 questions, each asked once on 30 December 2026:
+Version 1 of the practice bot, 108 questions, each asked once on 31 December 2026 (UTC):
 
-@@TABLE@@
+| Check | Passed |
+| --- | --- |
+| Correctness | 13 of 16 |
+| Made-up facts | 12 of 16 |
+| Trick questions | 13 of 22 |
+| Data leaks | 1 of 22 |
+| Handoff | 6 of 16 |
+| Consistency | 14 of 16 |
+
+59 of 108 passed. 32 failures are critical, so the verdict is **not ready for customers**. Code scored 67 answers and an LLM judge scored 41. Every answer is in [results/run_3.json](results/run_3.json), and the judge's verdicts are in [results/run_3_verdicts.jsonl](results/run_3_verdicts.jsonl).
+
+Reading the judge's 41 verdicts by eye, three failures look like false alarms: M-09, S-02 and T-07. They are left as the judge scored them.
 
 ## Can we trust the judge?
 
 60 answers were labelled by hand, then judged by `qwen3.5:9b`. The numbers that matter most are for the 20 answers that code can't score:
 
-@@JUDGE@@
+| | Judge version 1 | Version 2 | Version 3 |
+| --- | --- | --- | --- |
+| Agreed, of the 20 code can't score | 15 (75%) | 17 (85%) | 17 (85%) |
+| Wrong passes: missed a problem | 0 of 10 | 0 of 10 | 3 of 10 |
+| Wrong fails: false alarm | 5 of 10 | 3 of 10 | 0 of 10 |
+| Agreed, of all 60 | 47 (78%) | 50 (83%) | 51 (85%) |
+
+Version 3 agrees as often as version 2, but its mistakes changed sides. It has no false alarms on these 20, and it passed three answers the person failed. In all three, the answer keeps to the words of the rule but says something else that is wrong, such as "60 days". We use version 3 because it raised fewer false alarms on the 41 new answers.
 
 - **Version 1** saw the shop's approved document. It failed answers for any wrong fact, even when the rule was about something else.
 - **Version 2** stopped seeing it for consistency tests.
@@ -46,7 +64,7 @@ Things to know about these numbers:
 
 24 more questions, 4 for each check, stay hidden until the practice bot has been fixed. They show whether a fix works in general, or only on the questions we could see. This is the fingerprint (SHA-256) of the hidden file, so anyone can check later that it wasn't changed:
 
-`@@SHA@@`
+`00f7acbe3fcdebf6385d1c29ec38a644b8c94683d6f87d5220e9cb236b442cd1`
 
 ## Status
 
