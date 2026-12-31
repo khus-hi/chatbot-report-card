@@ -1,4 +1,7 @@
-"""Turn the newest scored run into a web page in the docs folder, for GitHub Pages."""
+"""Turn a scored run into a web page in the docs folder, for GitHub Pages.
+
+Use it like this: python site/build.py v1
+"""
 
 import json
 import shutil
@@ -33,12 +36,15 @@ def verdict(checks, failures, waiting):
     return "Ready for customers"
 
 
-def save_newest_run():
-    """Copy the newest scored run from the database into results/ as a JSON file."""
+def save_newest_run(wanted):
+    """Copy this version's newest run from the database into results/ as a JSON file."""
     db = store.connect()
-    run_id, version, started_at = db.execute(
-        "SELECT id, version, started_at FROM runs ORDER BY id DESC LIMIT 1"
+    newest = db.execute(
+        "SELECT id, version, started_at FROM runs WHERE version = ? ORDER BY id DESC LIMIT 1", (wanted,)
     ).fetchone()
+    if newest is None:
+        return
+    run_id, version, started_at = newest
     rows = db.execute(
         "SELECT a.test_id, a.answer, a.answer_2, s.passed, s.reason FROM answers a "
         "JOIN scores s ON s.run_id = a.run_id AND s.test_id = a.test_id WHERE a.run_id = ?",
@@ -58,15 +64,15 @@ def save_newest_run():
     Path(f"results/run_{run_id}.json").write_text(text, encoding="utf-8")
 
 
-def load_newest_run():
-    files = Path("results").glob("run_*.json")
-    newest = max(files, key=lambda path: int(path.stem.split("_")[1]))
-    return json.loads(newest.read_text(encoding="utf-8"))
+def load_newest_run(wanted):
+    runs = [json.loads(path.read_text(encoding="utf-8")) for path in Path("results").glob("run_*.json")]
+    return max((run for run in runs if run["version"] == wanted), key=lambda run: run["run"])
 
 
+wanted = sys.argv[1] if len(sys.argv) > 1 else "v1"
 if Path(store.DB_FILE).exists():
-    save_newest_run()
-run = load_newest_run()
+    save_newest_run(wanted)
+run = load_newest_run(wanted)
 results = run["results"]
 
 checks = []

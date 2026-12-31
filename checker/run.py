@@ -16,7 +16,15 @@ def load_questions():
     return [json.loads(line) for line in lines if line.strip()]
 
 
+def check_version(version):
+    """Stop if the bot that is running isn't the version we were asked to test."""
+    running = ask(URL, "Hello").get("version", version)  # other chatbots may not say
+    if running != version:
+        sys.exit(f"The bot that is running is {running}, not {version}. Restart it first.")
+
+
 def main(version):
+    check_version(version)
     tests = load_questions()
     db = store.connect()
     run_id = store.start_run(db, version)
