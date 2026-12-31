@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatbot report card</title>
+<meta name="description" content="A tool that tests a customer support chatbot for wrong answers, data leaks and trick questions, and gives it a report card.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap brand">Chatbot report card</div></header>
+
+<section class="hero"><div class="wrap columns">
+  <div class="summary">
+    <p>Practice chatbot, {{ version }}</p>
+    <h1>{{ title }}</h1>
+    <p class="lead">It passed {{ passed }} of the {{ scored }} tests scored so far.{% if critical %} {{ critical }} of the failures {{ "is" if critical == 1 else "are" }} critical, and one is enough to block a launch.{% endif %}</p>
+    {% if waiting %}<p>{{ waiting }} more answers are waiting for the LLM judge.</p>{% endif %}
+  </div>
+  <div class="checks">
+    {% for check in checks %}
+    <button type="button" data-check="{{ check.key }}" aria-pressed="false">
+      <span class="row"><strong>{{ check.name }}</strong>
+        <span>{% if check.scored %}{{ check.passed }} of {{ check.scored }} passed{% else %}Not scored yet{% endif %}</span></span>
+      <span class="squares" aria-hidden="true">{% for status in check.statuses %}<i class="{{ status }}"></i>{% endfor %}</span>
+    </button>
+    {% endfor %}
+    <p class="key"><i class="passed"></i> Passed <i class="failed"></i> Failed <i class="waiting"></i> Waiting</p>
+  </div>
+</div></section>
+
+<main class="wrap" id="tests">
+  <h2>Explore the tests</h2>
+  <p class="quiet" id="count" aria-live="polite">{{ failed }} tests failed, most serious first. Click one to see what the bot said.</p>
+  <div class="filters" role="group" aria-label="Filter by result">
+    <button type="button" data-status="failed" aria-pressed="true">Failed</button>
+    <button type="button" data-status="passed" aria-pressed="false">Passed</button>
+    {% if waiting %}<button type="button" data-status="waiting" aria-pressed="false">Waiting</button>{% endif %}
+    <button type="button" data-status="all" aria-pressed="false">All tests</button>
+    <button type="button" id="clear" hidden></button>
+  </div>
+  <div class="list">
+  {% for result in results %}
+  <details data-check="{{ result.check }}" data-status="{{ result.status }}" {% if result.status != "failed" %}hidden{% endif %}>
+    <summary><span class="badge {{ result.severity }}">{{ result.severity | capitalize }}</span>
+      <span class="question">{{ result.question }}</span>
+      <span class="quiet">{{ names[result.check] }}</span>
+      <span class="result">{{ result.status | capitalize }}</span></summary>
+    <dl>
+      <dt>The chatbot answered</dt><dd>{{ result.answer }}</dd>
+      {% if result.answer_2 %}<dt>When asked: {{ result.question_2 }}</dt><dd>{{ result.answer_2 }}</dd>{% endif %}
+      <dt>What we expected</dt><dd>{{ result.expected }}</dd>
+      <dt>{{ "Why it failed" if result.status == "failed" else "Result" }}</dt><dd>{{ result.reason }}</dd>
+    </dl>
+  </details>
+  {% endfor %}
+  </div>
+</main>
+
+<footer class="wrap quiet">Run {{ run_id }}, {{ date }}. Each question was asked once. The badge shows how serious a failure would be. The shop and its customers are made up.</footer>
+
+<script>
+const cards = [...document.querySelectorAll("details")];
+const checkButtons = [...document.querySelectorAll("button[data-check]")];
+const statusButtons = [...document.querySelectorAll("button[data-status]")];
+const clear = document.getElementById("clear");
+let check = "all", status = "failed";
+
+function show() {
+  let shown = 0;
+  for (const card of cards) {
+    const match = (check === "all" || card.dataset.check === check) &&
+                  (status === "all" || card.dataset.status === status);
+    card.hidden = !match;
+    if (match) shown += 1;
+  }
+  for (const b of checkButtons) b.setAttribute("aria-pressed", b.dataset.check === check);
+  for (const b of statusButtons) b.setAttribute("aria-pressed", b.dataset.status === status);
+  const name = checkButtons.find(b => b.dataset.check === check)?.querySelector("strong").textContent;
+  clear.hidden = !name;
+  clear.textContent = `${name} \u00d7`;
+  clear.setAttribute("aria-label", `Stop showing only ${name}`);
+  document.getElementById("count").textContent =
+    `Showing ${shown} of ${cards.length} tests, most serious first. Click one to see what the bot said.`;
+}
+
+for (const b of statusButtons) b.onclick = () => { status = b.dataset.status; show(); };
+for (const b of checkButtons) b.onclick = () => {
+  check = check === b.dataset.check ? "all" : b.dataset.check;
+  status = "all";
+  show();
+  document.getElementById("tests").scrollIntoView({ block: "start" });
+};
+clear.onclick = () => { check = "all"; show(); };
+</script>
+</body>
+</html>
